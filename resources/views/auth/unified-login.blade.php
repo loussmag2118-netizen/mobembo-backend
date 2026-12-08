@@ -6,17 +6,18 @@
     <title>Connexion - Mobembo Line</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-        // Couleurs du logo Mobembo Line
+        // Couleurs du nouveau logo Mobembo Line : bleu #021F5D et orange #FC7905
+        // (les noms des clés sont gardés pour ne pas toucher au reste de la page)
         tailwind.config = {
             theme: {
                 extend: {
                     colors: {
                         mobembo: {
-                            fonce:  '#0B5C10',
-                            vert:   '#126E17',
-                            clair:  '#3FA535',
-                            jaune:  '#FDD302',
-                            orange: '#F28C1B',
+                            fonce:  '#01133A',
+                            vert:   '#021F5D',
+                            clair:  '#0A3A8C',
+                            jaune:  '#FC7905',
+                            orange: '#FC7905',
                             rouge:  '#E2381B',
                         },
                     },
@@ -29,7 +30,7 @@
     <style>
         body { font-family: 'Plus Jakarta Sans', sans-serif; }
 
-        /* Champ souligné : la ligne verte s'étire au focus */
+        /* Champ souligné : la ligne orange et bleue s'étire au focus */
         .champ-bloc { position: relative; }
         .champ {
             width: 100%;
@@ -47,13 +48,13 @@
             position: absolute;
             left: 0; bottom: 0;
             height: 2px; width: 100%;
-            background: linear-gradient(90deg, #3FA535, #126E17);
+            background: linear-gradient(90deg, #FC7905, #021F5D);
             transform: scaleX(0);
             transform-origin: left;
             transition: transform .25s ease;
         }
         .champ-bloc:focus-within::after { transform: scaleX(1); }
-        .champ-bloc:focus-within .champ-icone { color: #126E17; }
+        .champ-bloc:focus-within .champ-icone { color: #021F5D; }
 
         /* Apparition douce */
         @keyframes monter { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
@@ -64,13 +65,13 @@
 <body class="min-h-full bg-white flex items-center justify-center p-4 sm:p-8">
 
     <main class="w-full max-w-5xl apparition">
-        <div class="relative flex flex-col md:flex-row bg-white rounded-[28px] overflow-hidden shadow-[0_30px_80px_-25px_rgba(11,92,16,0.35)] ring-1 ring-slate-100 md:min-h-[600px]">
+        <div class="relative flex flex-col md:flex-row bg-white rounded-[28px] overflow-hidden shadow-[0_30px_80px_-25px_rgba(2,31,93,0.35)] ring-1 ring-slate-100 md:min-h-[600px]">
 
             {{-- ===================== Panneau de marque (gauche) ===================== --}}
             {{-- Volontairement neutre : la page sert à toutes les agences partenaires --}}
             <section class="relative h-60 md:h-auto md:w-[44%] shrink-0 overflow-hidden bg-gradient-to-br from-mobembo-clair via-mobembo-vert to-mobembo-fonce">
 
-                {{-- Halos lumineux jaune et orange --}}
+                {{-- Halos lumineux orange --}}
                 <div class="absolute -top-32 -left-24 h-96 w-96 rounded-full bg-white/15 blur-3xl"></div>
                 <div class="absolute top-16 right-10 h-40 w-40 rounded-full bg-mobembo-jaune/20 blur-3xl"></div>
                 <div class="absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-mobembo-orange/25 blur-3xl"></div>
@@ -78,14 +79,16 @@
                 {{-- Trame de points très discrète --}}
                 <div class="absolute inset-0 opacity-[0.12] [background-image:radial-gradient(white_1px,transparent_1px)] [background-size:22px_22px]"></div>
 
-                {{-- Liseré jaune / orange / rouge, comme la flamme du logo --}}
-                <div class="absolute bottom-0 left-0 right-0 h-1.5 bg-gradient-to-r from-mobembo-jaune via-mobembo-orange to-mobembo-rouge"></div>
+                {{-- Liseré orange, couleur d'accent du logo --}}
+                <div class="absolute bottom-0 left-0 right-0 h-1.5 bg-mobembo-orange"></div>
 
                 <div class="relative h-full flex flex-col p-6 pb-10 md:p-10 md:pr-24 text-white">
-                    {{-- Logo (variante au texte blanc pour le fond vert) --}}
+                    {{-- Nouveau logo (bleu et orange) sur un fond blanc, lisible sur le panneau bleu --}}
                     <div class="flex-1 grid place-items-center">
-                        <img src="{{ asset('images/logo-mobembo-blanc.png') }}" alt="Mobembo Line — Vente &amp; achat de tickets"
-                             class="w-48 md:w-72 h-auto drop-shadow-[0_12px_30px_rgba(0,0,0,0.25)]">
+                        <div class="rounded-3xl bg-white px-6 py-5 md:px-8 md:py-7 shadow-[0_12px_30px_rgba(0,0,0,0.25)] border-b-4 border-mobembo-orange">
+                            <img src="{{ asset('images/logo-mobembo.png') }}" alt="Mobembo Line — Vente &amp; achat de tickets"
+                                 class="w-40 md:w-60 h-auto">
+                        </div>
                     </div>
                 </div>
 
@@ -106,8 +109,8 @@
                     <h1 class="text-center text-3xl font-extrabold uppercase tracking-[0.12em] text-slate-900">Connexion</h1>
 
                     @if (session('success'))
-                        <div role="status" class="mt-6 flex items-start gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-mobembo-fonce">
-                            <i class="fa-solid fa-circle-check mt-0.5 shrink-0 text-mobembo-clair"></i>
+                        <div role="status" class="mt-6 flex items-start gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                            <i class="fa-solid fa-circle-check mt-0.5 shrink-0 text-emerald-500"></i>
                             <span>{{ session('success') }}</span>
                         </div>
                     @endif
@@ -151,7 +154,7 @@
                                        @if (old('identifiant')) autofocus @endif
                                        class="champ">
                                 <button type="button" id="voir-mdp" aria-label="Afficher le mot de passe" aria-pressed="false"
-                                        class="absolute right-0 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 hover:text-mobembo-vert hover:bg-emerald-50 transition-colors">
+                                        class="absolute right-0 top-1/2 -translate-y-1/2 rounded-full p-1.5 text-slate-400 hover:text-mobembo-vert hover:bg-slate-100 transition-colors">
                                     <i id="eye-icon" class="fa-solid fa-eye text-sm"></i>
                                 </button>
                             </div>
@@ -163,12 +166,12 @@
 
                         <label for="remember" class="flex items-center gap-3 cursor-pointer select-none w-fit">
                             <input id="remember" name="remember" type="checkbox"
-                                   class="h-[18px] w-[18px] rounded border-slate-300 accent-[#126E17]">
+                                   class="h-[18px] w-[18px] rounded border-slate-300 accent-[#FC7905]">
                             <span class="text-sm text-slate-600">Rester connecté sur cet appareil</span>
                         </label>
 
                         <button type="submit" id="bouton-connexion"
-                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg border-0 bg-mobembo-vert px-6 py-3.5 text-sm font-semibold text-white hover:bg-mobembo-fonce focus:outline-none focus-visible:ring-2 focus-visible:ring-mobembo-clair focus-visible:ring-offset-2 transition-colors disabled:opacity-80 disabled:cursor-wait">
+                                class="w-full inline-flex items-center justify-center gap-2 rounded-lg border-0 bg-mobembo-vert px-6 py-3.5 text-sm font-semibold text-white hover:bg-mobembo-fonce focus:outline-none focus-visible:ring-2 focus-visible:ring-mobembo-orange focus-visible:ring-offset-2 transition-colors disabled:opacity-80 disabled:cursor-wait">
                             <span id="bouton-texte">Se connecter</span>
                             <i id="bouton-icone" class="hidden"></i>
                         </button>

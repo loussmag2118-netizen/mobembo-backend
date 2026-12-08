@@ -280,10 +280,25 @@
         @if($identite)
             <div class="h-1.5 shrink-0" style="background: linear-gradient(90deg, {{ $identite['primaire'] }}, {{ $identite['secondaire'] }})"></div>
         @endif
+        @php
+            // Administration Mobembo Line elle-même (ni agence avec sa vitrine, ni compagnie aérienne) :
+            // nouveau logo bleu et orange sur bandeau blanc
+            $logoMobembo = !$identite && !$isCanadian;
+        @endphp
         <!-- En-tête Sidebar : Logo & Bouton Réduire / Agrandir -->
-        <div class="h-24 px-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-gradient-to-b from-slate-50/60 to-white dark:from-slate-900/60 dark:to-[#101924]"
+        <div class="h-24 px-4 flex items-center justify-between {{ $logoMobembo ? 'bg-white border-b-4 border-[#FC7905]' : 'border-b border-slate-100 dark:border-slate-800 bg-gradient-to-b from-slate-50/60 to-white dark:from-slate-900/60 dark:to-[#101924]' }}"
              :class="sidebarCollapsed ? 'justify-center flex-col py-3' : 'px-5 justify-between'">
-            
+
+            @if($logoMobembo)
+            {{-- Nouveau logo Mobembo Line (bleu #021F5D et orange #FC7905), fond transparent --}}
+            <div class="flex flex-col justify-center overflow-hidden">
+                <img x-show="!sidebarCollapsed" src="{{ asset('images/logo-mobembo.png') }}" alt="Mobembo Line" class="h-11 w-auto max-w-[190px] object-contain object-left">
+                <p x-show="!sidebarCollapsed" class="text-[11px] font-bold text-[#021F5D]/70 truncate max-w-[190px] mt-1">{{ $agenceNom }}</p>
+                <div x-show="sidebarCollapsed" class="w-12 h-12 rounded-2xl bg-white border border-slate-200/80 p-1 shadow-sm flex items-center justify-center">
+                    <img src="{{ asset('images/logo-mobembo.png') }}" alt="Mobembo Line" class="w-full h-full object-contain">
+                </div>
+            </div>
+            @else
             <div class="flex items-center space-x-3.5 overflow-hidden">
                 <!-- Badge Logo avec ombre soignée -->
                 <div class="relative w-12 h-12 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 p-1.5 shadow-sm flex items-center justify-center shrink-0">
@@ -314,6 +329,7 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             <!-- Bouton pour Réduire / Déplier la sidebar (Desktop) -->
             <button @click="toggleSidebar()" 

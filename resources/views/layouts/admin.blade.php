@@ -203,15 +203,15 @@
 
         [x-cloak] { display: none !important; }
 
-        /* Couleurs de l'agence (vert Mobembo par défaut) */
+        /* Couleurs de l'agence ; à défaut, celles de Mobembo Line (bleu #021F5D, orange #FC7905).
+           Les classes historiques « vertes » (#124231…) prennent ces couleurs partout. */
         :root {
-            --agence-primaire: {{ $identite['fond'] ?? '#124231' }};
-            --agence-primaire-fonce: {{ $identite['fonce'] ?? '#0c2f23' }};
-            --agence-secondaire: {{ $identite['secondaire'] ?? '#10B981' }};
-            --agence-accent: {{ $identite['accent'] ?? '#6EE7B7' }};
-            --agence-rvb: {{ $identite['fond_rvb'] ?? '18, 66, 49' }};
+            --agence-primaire: {{ $identite['fond'] ?? '#021F5D' }};
+            --agence-primaire-fonce: {{ $identite['fonce'] ?? '#01133A' }};
+            --agence-secondaire: {{ $identite['secondaire'] ?? '#FC7905' }};
+            --agence-accent: {{ $identite['accent'] ?? '#FDBA74' }};
+            --agence-rvb: {{ $identite['fond_rvb'] ?? '2, 31, 93' }};
         }
-        @if($identite)
         .sidebar-active-gradient {
             background: linear-gradient(135deg, var(--agence-primaire) 0%, var(--agence-primaire-fonce) 100%);
             box-shadow: 0 4px 14px -2px rgba(var(--agence-rvb), 0.35);
@@ -225,7 +225,10 @@
         .carte-agence .text-emerald-300, .carte-agence .text-emerald-200\/80, .carte-agence .text-emerald-200\/70, .carte-agence .text-emerald-300\/80 { color: rgba(255, 255, 255, 0.82) !important; }
         .carte-agence .bg-emerald-500\/20 { background-color: rgba(255, 255, 255, 0.16) !important; border-color: rgba(255, 255, 255, 0.25) !important; }
         .carte-agence .bg-emerald-400, .carte-agence .bg-emerald-400\/20 { background-color: var(--agence-accent) !important; }
-        @endif
+        .bg-\[\#0c2f23\] { background-color: var(--agence-primaire-fonce) !important; }
+        .ring-\[\#124231\] { --tw-ring-color: var(--agence-primaire) !important; }
+        .border-\[\#124231\] { border-color: var(--agence-primaire) !important; }
+        .bg-\[\#124231\].text-emerald-300 { color: var(--agence-accent) !important; }
     </style>
 
     @stack('styles')
@@ -724,7 +727,7 @@
 
             {{-- WIDGET PREMIUM : SYNCHRONISATION CLOUD & APP MOBILE --}}
             <div x-show="!sidebarCollapsed" 
-                 class="{{ $identite ? 'carte-agence' : '' }} rounded-3xl bg-gradient-to-br from-[#124231] via-[#16503c] to-[#0c2f23] p-4 text-white shadow-lg shadow-emerald-950/20 relative overflow-hidden border border-emerald-800/40">
+                 class="carte-agence rounded-3xl bg-gradient-to-br from-[#124231] via-[#16503c] to-[#0c2f23] p-4 text-white shadow-lg shadow-emerald-950/20 relative overflow-hidden border border-emerald-800/40">
                 <div class="relative z-10">
                     <div class="flex items-center justify-between mb-3">
                         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-black tracking-wide border border-emerald-400/30">
@@ -898,7 +901,7 @@
             @hasSection('header_title')
                 <div class="mb-7">
                     <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight flex items-center gap-3">
-                        <i class="fa-solid @yield('header_icon', 'fa-shield-halved') text-emerald-600"></i>
+                        <i class="fa-solid @yield('header_icon', 'fa-shield-halved') text-[#124231]"></i>
                         <span>@yield('header_title')</span>
                     </h1>
                     @hasSection('header_subtitle')

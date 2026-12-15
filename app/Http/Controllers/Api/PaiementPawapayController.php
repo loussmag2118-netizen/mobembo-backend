@@ -82,6 +82,12 @@ class PaiementPawapayController extends Controller
             ], 422);
         }
 
+        // Opérateur pawaPay : fixe, ou déduit du numéro (Congo : 06 MTN, 05 Airtel)
+        $moyen['provider'] = $this->pawapay->provider($moyen, $numero, $pays);
+        if (! $moyen['provider']) {
+            return response()->json(['message' => "Ce numéro ne correspond à aucun opérateur {$moyen['nom']} au {$pays['nom']}."], 422);
+        }
+
         // Le voyage doit être vendu dans ce pays (agences sans pays : Congo)
         $voyage = PlanificationVoyage::findOrFail($request->planification_voyage_id);
         $paysVoyage = strtoupper((string) (Agence::find($voyage->agence_id)?->pays ?: 'CG'));

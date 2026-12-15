@@ -4,16 +4,16 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | pawaPay : paiements mobile money des nouveaux pays (API v2)
+    | pawaPay : paiements mobile money (API v2)
     |--------------------------------------------------------------------------
     |
-    | pawaPay sert UNIQUEMENT aux nouveaux pays (Burkina Faso, Côte d'Ivoire,
-    | Mali…). Le Congo reste sur MTN MoMo et Airtel Money en direct
-    | (/momo/pay et /airtel/pay).
+    | Congo : pawaPay est un choix EN PLUS de MTN MoMo et Airtel Money en
+    | direct (/momo/pay et /airtel/pay), qui restent inchangés.
+    | Nouveaux pays (Burkina Faso, Côte d'Ivoire…) : pawaPay seulement.
     |
     | Rien n'est actif tant que :
     |   1. PAWAPAY_API_TOKEN n'est pas renseigné (en production) ;
-    |   2. le pays n'est pas listé dans PAWAPAY_PAYS_ACTIFS (ex. « BF,CI »).
+    |   2. le pays n'est pas listé dans PAWAPAY_PAYS_ACTIFS (ex. « CG,BF,CI »).
     |
     | Hors production, sans clé, le paiement est simulé (mode test), comme
     | pour MTN et Airtel (voir config/paiement.php).
@@ -66,6 +66,23 @@ return [
     */
 
     'pays' => [
+
+        // Congo : un seul choix « pawaPay » dans l'application ; l'opérateur
+        // est déduit du numéro (06 = MTN, 05 = Airtel). MTN et Airtel en
+        // direct (/momo/pay, /airtel/pay) restent disponibles à côté.
+        'CG' => [
+            'nom'             => 'Congo',
+            'devise'          => 'XAF',
+            'indicatif'       => '242',
+            'chiffres_locaux' => 9,
+            'moyens' => [
+                'PAWAPAY' => [
+                    'nom'                  => 'pawaPay',
+                    'actif'                => true,
+                    'providers_par_prefixe' => ['06' => 'MTN_MOMO_COG', '05' => 'AIRTEL_COG'],
+                ],
+            ],
+        ],
 
         'BF' => [
             'nom'             => 'Burkina Faso',

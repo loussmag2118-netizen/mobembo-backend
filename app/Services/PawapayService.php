@@ -64,6 +64,27 @@ class PawapayService
         return $indicatif . $local;
     }
 
+    /**
+     * Code pawaPay (provider) à utiliser pour ce numéro : fixe pour le moyen,
+     * ou déduit du début du numéro local (Congo : 06 = MTN, 05 = Airtel).
+     * Null si le numéro ne correspond à aucun opérateur du moyen.
+     */
+    public function provider(array $moyen, string $numero, array $pays): ?string
+    {
+        if (isset($moyen['provider'])) {
+            return $moyen['provider'];
+        }
+
+        $local = substr($numero, strlen($pays['indicatif']));
+        foreach ($moyen['providers_par_prefixe'] ?? [] as $prefixe => $provider) {
+            if (str_starts_with($local, (string) $prefixe)) {
+                return $provider;
+            }
+        }
+
+        return null;
+    }
+
     private function client()
     {
         return Http::timeout(30)

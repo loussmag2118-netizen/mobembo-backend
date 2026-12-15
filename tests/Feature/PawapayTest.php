@@ -49,7 +49,7 @@ class PawapayTest extends TestCase
             'pawapay.api_token'   => 'jeton-de-test',
             'pawapay.environment' => 'sandbox',
             'pawapay.simulation'  => false,
-            'pawapay.pays_actifs' => ['BF', 'CI'],
+            'pawapay.pays_actifs' => ['CG', 'BF', 'CI'],
         ]);
 
         Http::fake(function ($requete) {
@@ -207,5 +207,48 @@ class PawapayTest extends TestCase
 
         Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v2/deposits'));
         $this->assertSame(0, DB::table('paiements_pawapay')->count());
+    }
+
+    private function payerCongo(int $departId, string $telephone)
+    {
+        return $this->payer($departId, [
+            'moyen_paiement' => 'PAWAPAY',
+            'pays'           => 'CG',
+            'devise'         => 'XAF',
+            'telephone'      => $telephone,
+        ]);
+    }
+
+    public function test_congo_l_operateur_est_deduit_du_numero(): void
+    {
+        Sanctum::actingAs($this->client());
+
+        // 06 = MTN, 05 = Airtel (voyage d'une agence sans pays : Congo)
+        $refMtn = $this->payerCongo($this->creerDepart()->id, '+242 06 123 4567')->assertOk()->json('reference_id');
+        $refAirtel = $this->payerCongo($this->creerDepart()->id, '051234567')->assertOk()->json('reference_id');
+
+        $this->assertSame('MTN_MOMO_COG', DB::table('paiements_pawapay')->where('deposit_id', $refMtn)->value('provider'));
+        $this->assertSame('AIRTEL_COG', DB::table('paiements_pawapay')->where('deposit_id', $refAirtel)->value('provider'));
+        $this->assertSame('CG', DB::table('paiements_pawapay')->where('deposit_id', $refMtn)->value('country'));
+
+        Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v2/deposits')
+            && $r->data()['payer']['accountDetails'] === ['phoneNumber' => '242061234567', 'provider' => 'MTN_MOMO_COG']
+            && $r->data()['currency'] === 'XAF');
+    }
+
+    public function test_congo_refus_sans_appel_a_pawapay(): void
+    {
+        $depart = $this->creerDepart()->id;
+        Sanctum::actingAs($this->client());
+
+        // Préfixe d'aucun opérateur
+        $this->payerCongo($depart, '041234567')->assertStatus(422);
+        // Devise du Burkina : aucune conversion
+        $this->payer($depart, ['moyen_paiement' => 'PAWAPAY', 'pays' => 'CG', 'devise' => 'XOF', 'telephone' => '061234567'])
+            ->assertStatus(422);
+        // Voyage du Burkina : pas vendable au Congo
+        $this->payerCongo($this->departBurkina(), '061234567')->assertStatus(422);
+
+        Http::assertNotSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/v2/deposits'));
     }
 }

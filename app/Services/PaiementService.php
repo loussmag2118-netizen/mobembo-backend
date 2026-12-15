@@ -27,6 +27,8 @@ class PaiementService
 {
     public const MTN    = 'MTN';
     public const AIRTEL = 'Airtel';
+    // Nouveaux pays (Burkina, Côte d'Ivoire…) : agrégateur pawaPay
+    public const PAWAPAY = 'pawaPay';
 
     // Statuts normalisés renvoyés à l'application
     public const EN_ATTENTE   = 'EN_ATTENTE';
@@ -34,8 +36,10 @@ class PaiementService
     public const ECHOUE       = 'ECHOUE';
     public const A_REMBOURSER = 'A_REMBOURSER';
 
-    public function __construct(private ReservationService $reservations)
-    {
+    public function __construct(
+        private ReservationService $reservations,
+        private PawapayService $pawapay,
+    ) {
     }
 
     // ==================================================================
@@ -49,12 +53,18 @@ class PaiementService
      */
     public function modeTest(string $operateur): bool
     {
-        $clesPresentes = $operateur === self::MTN
-            ? filled(config('momo.collection.api_user')) && filled(config('momo.collection.api_key')) && filled(config('momo.collection.primary_key'))
-            : filled(config('airtel.client_id')) && filled(config('airtel.client_secret'));
+        $clesPresentes = match ($operateur) {
+            self::MTN     => filled(config('momo.collection.api_user')) && filled(config('momo.collection.api_key')) && filled(config('momo.collection.primary_key')),
+            self::PAWAPAY => $this->pawapay->clesPresentes(),
+            default       => filled(config('airtel.client_id')) && filled(config('airtel.client_secret')),
+        };
 
         $simulationDemandee = filter_var(
-            $operateur === self::MTN ? config('momo.simulation') : config('airtel.simulation'),
+            match ($operateur) {
+                self::MTN     => config('momo.simulation'),
+                self::PAWAPAY => config('pawapay.simulation'),
+                default       => config('airtel.simulation'),
+            },
             FILTER_VALIDATE_BOOLEAN
         );
 
@@ -78,7 +88,8 @@ class PaiementService
 
     public static function estReferenceTest(?string $reference): bool
     {
-        return $reference !== null && (str_starts_with($reference, 'SIM-') || str_starts_with($reference, 'AIRTEL-SIM-'));
+        return $reference !== null && (str_starts_with($reference, 'SIM-') || str_starts_with($reference, 'AIRTEL-SIM-')
+            || str_starts_with($reference, 'PAWAPAY-SIM-'));
     }
 
     // ==================================================================
@@ -293,9 +304,11 @@ class PaiementService
 
         if (! $dejaRegle && ! self::estReferenceTest($reference) && ! $this->resultatDefinitifConnu($tickets->first()->mode_paiement, $reference)) {
             try {
-                $resultat = $tickets->first()->mode_paiement === self::MTN
-                    ? $this->statutMtn($reference)
-                    : $this->statutAirtel($reference);
+                $resultat = match ($tickets->first()->mode_paiement) {
+                    self::MTN     => $this->statutMtn($reference),
+                    self::PAWAPAY => $this->pawapay->statutDepot($reference),
+                    default       => $this->statutAirtel($reference),
+                };
 
                 if ($resultat['statut'] === self::PAYE) {
                     $this->confirmer($reference, $resultat['transaction']);
@@ -394,18 +407,23 @@ class PaiementService
     {
         $statut = $this->statutEnregistre($operateur, $reference);
 
-        return in_array($statut, ['SUCCESSFUL', 'FAILED', 'REJECTED', 'TIMEOUT', 'SUCCESS', 'CANCELLED'], true);
+        // COMPLETED / FAILED : statuts définitifs pawaPay
+        return in_array($statut, ['SUCCESSFUL', 'FAILED', 'REJECTED', 'TIMEOUT', 'SUCCESS', 'CANCELLED', 'COMPLETED'], true);
     }
 
     private function paiementReussiChezOperateur(?string $operateur, string $reference): bool
     {
-        return in_array($this->statutEnregistre($operateur, $reference), ['SUCCESSFUL', 'SUCCESS'], true);
+        return in_array($this->statutEnregistre($operateur, $reference), ['SUCCESSFUL', 'SUCCESS', 'COMPLETED'], true);
     }
 
     private function statutEnregistre(?string $operateur, string $reference): ?string
     {
-        $table = $operateur === self::MTN ? 'paiements_mtn_momo' : 'paiements_airtel';
+        [$table, $colonne] = match ($operateur) {
+            self::MTN     => ['paiements_mtn_momo', 'reference_id'],
+            self::PAWAPAY => ['paiements_pawapay', 'deposit_id'],
+            default       => ['paiements_airtel', 'reference_id'],
+        };
 
-        return DB::table($table)->where('reference_id', $reference)->value('status');
+        return DB::table($table)->where($colonne, $reference)->value('status');
     }
 }

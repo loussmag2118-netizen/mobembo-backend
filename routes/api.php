@@ -179,6 +179,7 @@ Route::middleware('auth:canadian-api')->prefix('canadian')->group(function () {
 // le statut est revérifié auprès de l'API de l'opérateur.
 Route::match(['post', 'put'], '/paiements/mtn/callback', [PaiementBusController::class, 'callbackMtn'])->middleware('throttle:120,1');
 Route::post('/paiements/airtel/callback', [PaiementBusController::class, 'callbackAirtel'])->middleware('throttle:120,1');
+Route::post('/paiements/pawapay/callback', [\App\Http\Controllers\Api\PaiementPawapayController::class, 'callback'])->middleware('throttle:120,1');
 
 Route::middleware('auth:sanctum')->group(function () {
 
@@ -194,6 +195,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('throttle:paiement')->group(function () {
         Route::post('/momo/pay',   [PaiementBusController::class, 'payerMtn']);
         Route::post('/airtel/pay', [PaiementBusController::class, 'payerAirtel']);
+        // Nouveaux pays (Burkina, Côte d'Ivoire…) : pawaPay. Le Congo reste sur /momo/pay et /airtel/pay.
+        Route::post('/v2/paiements/initier', [\App\Http\Controllers\Api\PaiementPawapayController::class, 'initier']);
     });
 
     // Billets du client connecté

@@ -39,6 +39,12 @@ return [
         explode(',', strtoupper((string) env('PAWAPAY_PAYS_ACTIFS', '')))
     ))),
 
+    // Pays dont les numéros peuvent payer un voyage vendu au Congo
+    'pays_payeurs_actifs' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', strtoupper((string) env('PAWAPAY_PAYS_PAYEURS', 'BJ,CI,CM,GA,SN')))
+    ))),
+
     // Texte affiché au client par l'opérateur (4 à 22 caractères : lettres,
     // chiffres et espaces uniquement)
     'message_client' => 'Mobembo Line',
@@ -79,6 +85,7 @@ return [
                 'PAWAPAY' => [
                     'nom'                  => 'pawaPay',
                     'actif'                => true,
+                    'payeurs_etrangers'    => true,   // voir « pays_payeurs »
                     'providers_par_prefixe' => ['06' => 'MTN_MOMO_COG', '05' => 'AIRTEL_COG'],
                 ],
             ],
@@ -108,6 +115,45 @@ return [
             ],
         ],
 
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Payeurs étrangers
+    |--------------------------------------------------------------------------
+    |
+    | Un client de ces pays peut payer un voyage du Congo avec son numéro. Le
+    | dépôt est fait dans la devise de SON pays (portefeuille pawaPay de ce
+    | pays), pour le même montant : XAF et XOF ont la même parité fixe avec
+    | l'euro (1 XAF = 1 XOF). N'ajouter ici que des pays en XAF ou XOF.
+    |
+    | L'opérateur est déduit du numéro par pawaPay (predict-provider), ou
+    | choisi par le client. « min » : montant minimum de l'opérateur, lu avec
+    | l'API « active-conf » (production, 29/12/2026).
+    |
+    */
+
+    'pays_payeurs' => [
+        'BJ' => ['nom' => 'Bénin', 'iso3' => 'BEN', 'devise' => 'XOF', 'indicatif' => '229', 'operateurs' => [
+            'MTN_MOMO_BEN' => ['nom' => 'MTN MoMo',   'min' => 1],
+            'MOOV_BEN'     => ['nom' => 'Moov Money', 'min' => 100],
+        ]],
+        'CM' => ['nom' => 'Cameroun', 'iso3' => 'CMR', 'devise' => 'XAF', 'indicatif' => '237', 'operateurs' => [
+            'MTN_MOMO_CMR' => ['nom' => 'MTN MoMo', 'min' => 1],
+        ]],
+        'CI' => ['nom' => "Côte d'Ivoire", 'iso3' => 'CIV', 'devise' => 'XOF', 'indicatif' => '225', 'operateurs' => [
+            'MTN_MOMO_CIV' => ['nom' => 'MTN MoMo',     'min' => 1],
+            'ORANGE_CIV'   => ['nom' => 'Orange Money', 'min' => 1],
+            'MOOV_CIV'     => ['nom' => 'Moov Money',   'min' => 5],
+        ]],
+        'GA' => ['nom' => 'Gabon', 'iso3' => 'GAB', 'devise' => 'XAF', 'indicatif' => '241', 'operateurs' => [
+            'AIRTEL_GAB' => ['nom' => 'Airtel Money', 'min' => 100],
+            'MOOV_GAB'   => ['nom' => 'Moov Money',   'min' => 100],
+        ]],
+        'SN' => ['nom' => 'Sénégal', 'iso3' => 'SEN', 'devise' => 'XOF', 'indicatif' => '221', 'operateurs' => [
+            'ORANGE_SEN' => ['nom' => 'Orange Money', 'min' => 2],
+            'FREE_SEN'   => ['nom' => 'Free Money',   'min' => 5],
+        ]],
     ],
 
 ];

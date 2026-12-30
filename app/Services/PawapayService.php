@@ -85,6 +85,66 @@ class PawapayService
         return null;
     }
 
+    /** Pays étranger dont les numéros peuvent payer un voyage du Congo, ou null. */
+    public function paysPayeur(string $code): ?array
+    {
+        $code = strtoupper($code);
+        if (! in_array($code, config('pawapay.pays_payeurs_actifs', []), true)) {
+            return null;
+        }
+
+        $pays = config("pawapay.pays_payeurs.{$code}");
+
+        return $pays ? ['code' => $code] + $pays : null;
+    }
+
+    /** Pays étrangers proposés au client ; vide si pawaPay n'est pas ouvert au Congo. */
+    public function listePaysPayeurs(): array
+    {
+        if (! $this->clesPresentes() || ! $this->moyen('CG', 'PAWAPAY')) {
+            return [];
+        }
+
+        return collect(config('pawapay.pays_payeurs', []))->keys()
+            ->map(fn ($code) => $this->paysPayeur($code))
+            ->filter()
+            ->map(fn ($p) => [
+                'code'       => $p['code'],
+                'nom'        => $p['nom'],
+                'indicatif'  => '+' . $p['indicatif'],
+                'operateurs' => collect($p['operateurs'])
+                    ->map(fn ($o, $code) => ['code' => $code, 'nom' => $o['nom'], 'montant_min' => $o['min']])
+                    ->values()->all(),
+            ])
+            ->values()->all();
+    }
+
+    /**
+     * POST /v2/predict-provider : vérifie le numéro, le met au format pawaPay
+     * et en déduit l'opérateur. Null si le numéro n'est pas valable dans ce pays.
+     *
+     * @return array{numero: string, provider: string}|null
+     */
+    public function identifierNumero(string $telephone, array $paysPayeur): ?array
+    {
+        $chiffres = preg_replace('/\D/', '', $telephone);
+        if (! str_starts_with($chiffres, $paysPayeur['indicatif'])) {
+            $chiffres = $paysPayeur['indicatif'] . $chiffres;
+        }
+
+        $r = $this->client()->post('/v2/predict-provider', ['phoneNumber' => $chiffres]);
+        if ($r->serverError() || in_array($r->status(), [401, 403, 429], true)) {
+            $r->throw();   // panne ou accès refusé : ce n'est pas la faute du numéro
+        }
+
+        $brut = $r->json() ?? [];
+        if (! $r->successful() || empty($brut['phoneNumber']) || ($brut['country'] ?? null) !== $paysPayeur['iso3']) {
+            return null;
+        }
+
+        return ['numero' => (string) $brut['phoneNumber'], 'provider' => (string) ($brut['provider'] ?? '')];
+    }
+
     private function client()
     {
         return Http::timeout(30)

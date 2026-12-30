@@ -37,12 +37,21 @@ class PaiementPawapayController extends Controller
     ) {
     }
 
+    // GET /api/v2/paiements/pays-payeurs
+    public function paysPayeurs(): JsonResponse
+    {
+        return response()->json(['success' => true, 'pays' => $this->pawapay->listePaysPayeurs()]);
+    }
+
     // POST /api/v2/paiements/initier
     public function initier(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
             'moyen_paiement'          => 'required|string|max:30',
             'pays'                    => 'required|string|size:2',
+            // Client étranger : pays de son numéro, et opérateur s'il le choisit lui-même
+            'pays_payeur'             => 'nullable|string|size:2',
+            'operateur'               => 'nullable|string|max:30',
             'devise'                  => 'required|string|size:3',
             'montant'                 => 'required|integer|min:1',
             'telephone'               => 'required|string|max:20',
@@ -75,16 +84,19 @@ class PaiementPawapayController extends Controller
             return response()->json(['message' => "La devise doit être {$pays['devise']} pour un paiement {$pays['nom']}."], 422);
         }
 
-        $numero = $this->pawapay->numero($request->telephone, $pays);
-        if (! $numero) {
+        $codePayeur = strtoupper((string) ($request->pays_payeur ?: $codePays));
+        $etranger = $codePayeur !== $codePays;
+
+        $numero = $etranger ? null : $this->pawapay->numero($request->telephone, $pays);
+        if (! $etranger && ! $numero) {
             return response()->json([
                 'message' => "Numéro invalide pour {$pays['nom']} : {$pays['chiffres_locaux']} chiffres, avec ou sans +{$pays['indicatif']}.",
             ], 422);
         }
 
         // Opérateur pawaPay : fixe, ou déduit du numéro (Congo : 06 MTN, 05 Airtel)
-        $moyen['provider'] = $this->pawapay->provider($moyen, $numero, $pays);
-        if (! $moyen['provider']) {
+        $moyen['provider'] = $etranger ? null : $this->pawapay->provider($moyen, $numero, $pays);
+        if (! $etranger && ! $moyen['provider']) {
             return response()->json(['message' => "Ce numéro ne correspond à aucun opérateur {$moyen['nom']} au {$pays['nom']}."], 422);
         }
 
@@ -93,6 +105,16 @@ class PaiementPawapayController extends Controller
         $paysVoyage = strtoupper((string) (Agence::find($voyage->agence_id)?->pays ?: 'CG'));
         if ($paysVoyage !== $codePays) {
             return response()->json(['message' => "Ce voyage n'est pas vendu au {$pays['nom']}."], 422);
+        }
+
+        // Numéro étranger : dépôt dans le pays et la devise du payeur, même montant
+        // (1 XAF = 1 XOF). Le voyage, lui, reste vendu dans $codePays.
+        if ($etranger) {
+            $resultat = $this->payeurEtranger($request, $codePayeur, $moyen);
+            if ($resultat instanceof JsonResponse) {
+                return $resultat;
+            }
+            [$pays, $moyen, $numero] = $resultat;
         }
 
         // ---- Idempotence : la même demande renvoyée ne crée pas un second paiement
@@ -122,6 +144,42 @@ class PaiementPawapayController extends Controller
         }
 
         return $reponse;
+    }
+
+    /** @return JsonResponse|array{0: array, 1: array, 2: string} refus, ou [pays du payeur, moyen, numéro] */
+    private function payeurEtranger(Request $request, string $codePayeur, array $moyen): JsonResponse|array
+    {
+        $refus = fn (string $message, int $http = 422) => response()->json(['message' => $message], $http);
+
+        $payeur = ($moyen['payeurs_etrangers'] ?? false) ? $this->pawapay->paysPayeur($codePayeur) : null;
+        if (! $payeur) {
+            return $refus("Le paiement depuis ce pays n'est pas encore disponible.");
+        }
+
+        try {
+            $identite = $this->pawapay->identifierNumero($request->telephone, $payeur);
+        } catch (\Throwable $e) {
+            Log::error('Vérification de numéro pawaPay : ' . $e->getMessage());
+
+            return $refus('Le service de paiement ne répond pas. Réessayez.', 502);
+        }
+        if (! $identite) {
+            return $refus("Numéro invalide pour {$payeur['nom']} (+{$payeur['indicatif']}).");
+        }
+
+        // Le choix du client l'emporte : un numéro porté peut avoir changé d'opérateur
+        $provider = strtoupper((string) ($request->operateur ?: $identite['provider']));
+        $operateur = $payeur['operateurs'][$provider] ?? null;
+        if (! $operateur) {
+            $noms = implode(', ', array_column($payeur['operateurs'], 'nom'));
+
+            return $refus("Cet opérateur n'est pas accepté pour {$payeur['nom']}. Utilisez un numéro {$noms}.");
+        }
+        if ((int) $request->montant < $operateur['min']) {
+            return $refus("{$operateur['nom']} ({$payeur['nom']}) n'accepte pas les paiements de moins de {$operateur['min']} FCFA.");
+        }
+
+        return [$payeur, ['nom' => $operateur['nom'], 'provider' => $provider], $identite['numero']];
     }
 
     private function traiter(Request $request, PlanificationVoyage $voyage, array $pays, array $moyen, string $numero): JsonResponse

@@ -109,6 +109,8 @@ Route::get('/agence-donnees', [TrajetController::class, 'apiAgenceDonnees']);
 // Recherche de voyages toutes agences confondues
 Route::get('/villes-terrestres', [ClientBusController::class, 'villes']);
 Route::get('/voyages/recherche', [ClientBusController::class, 'rechercher'])->middleware('throttle:60,1');
+// Pays étrangers dont les numéros peuvent payer un voyage du Congo (pawaPay)
+Route::get('/v2/paiements/pays-payeurs', [\App\Http\Controllers\Api\PaiementPawapayController::class, 'paysPayeurs'])->middleware('throttle:60,1');
 Route::get('/departs/{id}/sieges', [ClientBusController::class, 'sieges'])->whereNumber('id')->middleware('throttle:120,1');
 
 // ============================================================
